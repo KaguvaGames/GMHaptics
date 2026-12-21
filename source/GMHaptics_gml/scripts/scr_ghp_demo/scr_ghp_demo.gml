@@ -79,22 +79,32 @@ function DemoEffects() constructor
         "Landing", "Coin", "Power up", "Power down", "Glass", "Countdown", "Engine", "Heartbeat", "Rain", "Purr", "Alarm"];
     feedbacks = ["Light", "Medium", "Heavy", "Soft", "Rigid", "Selection", "Success", "Warning", "Error", "Toggle on", "Toggle off", "Long press", "Key", "Drag"];
     shown = haptics_pattern_from_effect(HapticsEffect.Explosion);
-    player = 0;
+    player = 0;   // what was pressed last: the picture shows where it is
+    loop = 0;     // the loop that goes on under the other effects, and which effect it is
+    loop_effect = -1;
     note = "";
     dot = 0;
     sliding = false;
 
+    static stop = function()
+    {
+        haptics_stop_all();
+        loop = 0;
+        loop_effect = -1;
+        note = "";
+    };
     static press = function(_effect)
     {
         haptics_pattern_destroy(shown);
         shown = haptics_pattern_from_effect(_effect);
-        if (_effect >= HapticsEffect.Engine) // these go on until the next press
+        if (_effect >= HapticsEffect.Engine) // these go on, also under other effects, until the same button or Stop
         {
-            var _again = haptics_is_playing(player) && note == effects[_effect];
-            haptics_stop_all();
-            note = "";
+            var _again = haptics_is_playing(loop) && loop_effect == _effect;
+            stop();
             if (_again) return;
-            player = haptics_play_effect(_effect, 1, true);
+            loop = haptics_play_effect(_effect, 1, true);
+            loop_effect = _effect;
+            player = loop;
         }
         else player = haptics_play_effect(_effect, 1, false);
         note = player > 0 ? effects[_effect] : haptics_last_error();
@@ -102,8 +112,13 @@ function DemoEffects() constructor
     static step = function() { dot = lerp(dot, haptics_get_output(), 0.5); };
     static draw = function()
     {
+        var _looping = haptics_is_playing(loop);
         for (var _i = 0; _i < array_length(effects); _i++)
-            if (demo_click(24 + (_i mod 6) * 206, 66 + (_i div 6) * 66, 198, 58, effects[_i], _i >= HapticsEffect.Engine ? #3a3357 : DEMO_KEY)) press(_i);
+        {
+            var _color = _i < HapticsEffect.Engine ? DEMO_KEY : (_looping && loop_effect == _i ? #7a5cc8 : #3a3357);
+            if (demo_click(24 + (_i mod 6) * 206, 66 + (_i div 6) * 66, 198, 58, effects[_i], _color)) press(_i);
+        }
+        if (_looping && demo_click(24 + 5 * 206, 66 + 3 * 66, 198, 58, "Stop", #6b3340)) stop();
         demo_text(24, 336, "The system's own feedback", DEMO_SOFT, 18);
         for (var _i = 0; _i < array_length(feedbacks); _i++)
             if (demo_click(24 + (_i mod 7) * 176.6, 366 + (_i div 7) * 56, 168, 48, feedbacks[_i])) note = haptics_feedback(_i) == HapticsError.Ok ? feedbacks[_i] : haptics_last_error();

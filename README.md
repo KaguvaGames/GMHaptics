@@ -31,19 +31,21 @@ haptics_play(hit, 1, false);
 
 | Platform | How | Self-test on 2026-12-21 |
 |---|---|---|
-| iOS 15+ | Core Haptics: strength, sharpness, curves. UIKit for the system's feedback. iPhone 8 and later; iPads have no motor | 344 of 344 checks in the iOS 27 simulator, which can't vibrate |
-| Android 6+ (arm64, armv7, x86_64) | VibrationEffect: strength over time (Android 8), the motor's ready clicks (Android 12), smooth lines (Android 16), where the phone has them | 383 of 383 in the Android 15 emulator |
+| iOS 15+ | Core Haptics: strength, sharpness, curves. UIKit for the system's feedback. iPhone 8 and later; iPads have no motor | 383 of 383 checks on an iPhone 13 (iOS 27), 344 of 344 in the simulator, which can't vibrate |
+| Android 6+ (arm64, armv7, x86_64) | VibrationEffect: strength over time (Android 8), the motor's ready clicks (Android 12), smooth lines (Android 16), where the phone has them | 383 of 383 on a Pixel 9 (Android 17) and in the Android 15 emulator |
 | HTML5 | `navigator.vibrate`, on and off only: Chrome, Edge and Samsung Internet on Android. Never on iPhones or in Firefox | 344 of 344 in Edge on Windows |
 | macOS | clicks of a Force Touch trackpad, while a finger is on it | 344 of 344 on a Mac without a trackpad |
 | Windows, Linux | nothing: every function that plays answers `NotSupported`. For controllers use `gamepad_set_vibration` | 344 of 344 on both |
 
-The self-test compares what made-up phones of six kinds are asked for, so the same 344 checks run everywhere (Android has 39 more, for its motor), and the effects have the same checksum everywhere. Beyond that:
+The self-test compares what made-up phones of six kinds are asked for, so the same 344 checks run everywhere (real phones and Android have 39 more, for the motor), and the effects have the same checksum everywhere. Beyond that:
 
 - Apple's own Core Haptics, on a Mac, accepts every ready effect and every AHAP file that GMHaptics wrote in the test, and GMHaptics reads what Apple writes (279 checks).
 - Android's own list of what it vibrated (`dumpsys vibrator_manager`, emulator): clicks, waves and the system's feedback arrive with the strengths and times we asked for, also a hit over a running engine, which then goes on.
 - A browser that says it is a phone: `navigator.vibrate` gets each pattern, nothing before the first tap on the page, and silence when the player leaves.
 
-**Never tried: a real phone or a real trackpad.** Nobody has felt these effects yet. [This list](docs/PHONE_CHECKLIST.md) says what to check with a phone in the hand. Also never tried: Android phones older than Android 15, the smooth lines of Android 16, a phone call during play.
+**In the hand, on 2026-12-21:** one person felt the demo on an iPhone 13 and a Pixel 9 and found it good: the ready effects, the three strengths of taps, a hit over a running engine, the vibration that follows a finger, drawn patterns, and loops that stop.
+
+**Never tried:** the smooth lines of Android 16 (the Pixel 9 has none), a real trackpad, a real phone's browser, Android phones older than Android 15, the phones' own vibration settings, silent and battery saver modes, a phone call during play. [This list](docs/PHONE_CHECKLIST.md) says what to check with a phone in the hand.
 
 ## What the player's settings do
 
