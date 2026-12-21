@@ -1,0 +1,10 @@
+# build trees
+**/source/out/
+**/source/build/
+output/
+# binaries built by CMake into the extension folder
+source/GMHaptics_gml/extensions/GMHaptics/*.pdb
+source/GMHaptics_gml/extensions/GMHaptics/*.lib
+source/GMHaptics_gml/extensions/GMHaptics/*.exp
+.DS_Store
+_work/

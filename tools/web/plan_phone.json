@@ -1,0 +1,37 @@
+{
+  "timeout": 110000,
+  "pre": [
+    {"before": "fake_phone.js"},
+    {"cdp": ["Emulation.setUserAgentOverride", {"userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36", "platform": "Android"}]}
+  ],
+  "steps": [
+    {"until": "Entering main loop", "timeout": 60000},
+    {"wait": 2500},
+    {"eval": "'refused before the first tap: ' + (GMHaptics_browser.vibrate([10]) === 0)"},
+    {"eval": "fakeCalls('before the first tap')"},
+    {"click": [123, 95]},
+    {"wait": 600},
+    {"eval": "'active: ' + navigator.userActivation.hasBeenActive"},
+    {"eval": "fakeCalls('tap')"},
+    {"click": [535, 161]},
+    {"wait": 1300},
+    {"shot": "phone"},
+    {"eval": "fakeCalls('explosion')"},
+    {"click": [1168, 390]},
+    {"wait": 600},
+    {"eval": "fakeCalls('feedback success')"},
+    {"click": [123, 293]},
+    {"wait": 1500},
+    {"shot": "engine"},
+    {"eval": "fakeCalls('engine')"},
+    {"eval": "Object.defineProperty(document, 'hidden', {configurable: true, get: () => true}); document.dispatchEvent(new Event('visibilitychange')); 'the player leaves'"},
+    {"wait": 500},
+    {"eval": "fakeCalls('left')"},
+    {"eval": "delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); 'and is back'"},
+    {"wait": 500},
+    {"eval": "fakeCalls('back')"},
+    {"click": [123, 95]},
+    {"wait": 600},
+    {"eval": "fakeCalls('tap again')"}
+  ]
+}

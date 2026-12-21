@@ -1,0 +1,359 @@
+[gml_api]
+module GMHaptics;
+
+// GMHaptics: rich vibration. A pattern is made of taps (one short knock) and buzzes (they last), each with a strength
+// (intensity) and a character (sharpness: 0 = round and soft, 1 = crisp), plus curves over the whole pattern. The same
+// pattern plays on every device, as well as that device can.
+//
+// iOS: Core Haptics and UIKit's feedback. Android: VibrationEffect, whatever the phone's Android version and motor have.
+// HTML5: navigator.vibrate (on and off only, not on iPhones). macOS: clicks of the trackpad. Windows, Linux: NotSupported;
+// the rumble of controllers belongs to gamepad_set_vibration.
+//
+// Times are milliseconds. Intensity and sharpness go from 0 to 1.
+//
+// Functions that play return the number of a player (1 or more), or a HapticsError (below 0). Other functions that change
+// something return a HapticsError (Ok = 0). haptics_last_error() has the words. Nothing waits for the device.
+
+[global, bind = typed_gml]
+enum HapticsError : int32
+{
+    Ok = 0,
+    NotSupported = -1,       // nothing here that can vibrate
+    InvalidArgument = -2,
+    InvalidPattern = -3,     // no pattern with this number: made with haptics_pattern_..., destroyed already?
+    SwitchedOff = -4,        // haptics_set_enabled(false). Harmless: a game needn't look at it
+    Unavailable = -5,        // not now: the player is in another app, or hasn't touched the page yet (browsers)
+    Failed = -6              // haptics_last_error has the system's words
+}
+
+// How well the device can play a pattern
+[global, bind = typed_gml]
+enum HapticsLevel : int32
+{
+    None = 0,
+    Clicks = 1,              // single clicks of a trackpad: a buzz becomes a row of clicks
+    OnOff = 2,               // the motor is on or off: weaker means shorter or in pulses
+    Strength = 3,            // real intensity; sharpness changes only the length of taps
+    Full = 4                 // intensity and sharpness
+}
+
+// Ready patterns: haptics_play_effect, haptics_pattern_from_effect
+[global, bind = typed_gml]
+enum HapticsEffect : int32
+{
+    Tap = 0,
+    LightTap = 1,
+    HeavyTap = 2,
+    DoubleTap = 3,
+    Success = 4,
+    Warning = 5,
+    Error = 6,
+    HeavyHit = 7,
+    Explosion = 8,
+    Gunshot = 9,
+    Laser = 10,
+    Footstep = 11,
+    Landing = 12,
+    Coin = 13,
+    PowerUp = 14,
+    PowerDown = 15,
+    GlassBreak = 16,
+    Countdown = 17,          // three short, one long
+    Engine = 18,             // these five are made to loop
+    Heartbeat = 19,
+    Rain = 20,
+    Purr = 21,
+    Alarm = 22
+}
+
+// The system's own feedback, as other apps on this phone have it: haptics_feedback
+[global, bind = typed_gml]
+enum HapticsFeedback : int32
+{
+    ImpactLight = 0,
+    ImpactMedium = 1,
+    ImpactHeavy = 2,
+    ImpactSoft = 3,
+    ImpactRigid = 4,
+    Selection = 5,           // a value moved by one step
+    Success = 6,
+    Warning = 7,
+    Error = 8,
+    ToggleOn = 9,
+    ToggleOff = 10,
+    LongPress = 11,
+    KeyPress = 12,
+    DragStart = 13
+}
+
+// Android: which of the phone's settings counts. haptics_set_usage
+[global, bind = typed_gml]
+enum HapticsUsage : int32
+{
+    Game = 0,                // "media vibration" (Android 13 and later)
+    Touch = 1                // "touch feedback"
+}
+
+[global, bind = typed_gml]
+enum HapticsEventType : int32
+{
+    Ended = 0,               // a player stopped; reason says why
+    Failed = 1               // what you asked for didn't happen: message
+}
+
+[global, bind = typed_gml]
+enum HapticsReason : int32
+{
+    Finished = 0,            // played to its end
+    Game = 1,                // you stopped it
+    AppLeft = 2,             // the player left the app. It doesn't come back by itself
+    System = 3,              // the system stopped it, such as for a phone call
+    Error = 4
+}
+
+// How sound samples are stored: haptics_pattern_from_sound
+[global, bind = typed_gml]
+enum HapticsSamples : int32
+{
+    S16 = 0,                 // buffer_s16
+    F32 = 1,                 // buffer_f32
+    U8 = 2                   // buffer_u8, silence is 128
+}
+
+// Made-up devices for tests: haptics_test_device
+[global, bind = typed_gml]
+enum HapticsTestDevice : int32
+{
+    None = 0,                // the real one again
+    Clicks = 1,              // like a Mac's trackpad
+    OnOff = 2,               // like a browser, or a simple phone
+    Strength = 3,            // like most Android phones
+    Primitives = 4,          // like good Android phones: also has the system's ready clicks
+    Envelopes = 5,           // like the newest Android phones
+    Full = 6                 // like an iPhone
+}
+
+[global, bind = typed_gml]
+enum HapticsTestEvent : int32
+{
+    AppLeft = 0,
+    AppBack = 1,
+    Stopped = 2,             // by the system, such as for a phone call
+    Reset = 3,               // the system's haptic server started again: what still goes on is asked for again
+    Broken = 4               // the next thing asked of the device fails
+}
+
+[global]
+class `[[HapticsInfo]]` prototype Object
+{
+    [field] property supported : bool { get; set; }
+    [field, type_hint = `HapticsLevel`] property level : gmval { get; set; }
+    // The device mixes what plays at the same time. Elsewhere the extension mixes it
+    [field] property mixes : bool { get; set; }
+    // Android: the ready clicks of the motor (VibrationEffect.Composition) that a pattern can use
+    [field] property primitives : bool { get; set; }
+    // Android 16 and later: smooth changes of strength and sharpness (VibrationEffect.BasicEnvelopeBuilder)
+    [field] property envelopes : bool { get; set; }
+    // Android: the phone's setting for touch feedback. 1 = on, 0 = off, -1 = unknown
+    [field] property touch_setting : int32 { get; set; }
+    // The best frequency of the motor in Hz, 0 = unknown (Android 12 and later)
+    [field] property resonance : real { get; set; }
+    // Who does the work, for a log: "Core Haptics", "Android VibrationEffect"...
+    [field] property backend : string { get; set; }
+}
+
+[global]
+class `[[HapticsPatternInfo]]` prototype Object
+{
+    [field] property length : real { get; set; }
+    [field] property taps : int32 { get; set; }
+    [field] property buzzes : int32 { get; set; }
+    // Things of an AHAP file that this extension leaves out, such as its sounds
+    [field] property skipped : int32 { get; set; }
+}
+
+// The callback argument of haptics_set_callback
+[global]
+class `[[HapticsEvent]]` prototype Object
+{
+    [field, type_hint = `HapticsEventType`] property type : gmval { get; set; }
+    [field] property player : int32 { get; set; }
+    [field, type_hint = `HapticsReason`] property reason : gmval { get; set; }
+    [field] property message : string { get; set; }
+}
+
+[global, bind = typed_gml]
+function haptics_get_version() : string;
+
+// Whether this device can vibrate at all
+[global, bind = typed_gml]
+function haptics_is_supported() : bool;
+
+[global, bind = typed_gml, type_hint = `HapticsInfo`]
+function haptics_get_info() : gmval;
+
+// Why the last function that returned an error did so. "" after a success
+[global, bind = typed_gml]
+function haptics_last_error() : string;
+
+// callback(HapticsEvent), at the start of a later frame. Calling it again replaces the callback
+[global, bind = typed_gml]
+function haptics_set_callback(callback : func);
+
+[global, bind = typed_gml]
+function haptics_clear_callback();
+
+// Wakes the device, so that the next effect comes without delay (iOS). Call it a moment before you need it
+[global, bind = typed_gml]
+function haptics_prepare() : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// For your options menu
+// ---------------------------------------------------------------------------------------------------------------------
+
+// false: silence at once, and everything that plays answers SwitchedOff
+[global, bind = typed_gml]
+function haptics_set_enabled(enabled : bool);
+
+[global, bind = typed_gml]
+function haptics_get_enabled() : bool;
+
+// 0 to 1 (the default), for everything, also for what plays now
+[global, bind = typed_gml]
+function haptics_set_strength(strength : real) : int32;
+
+[global, bind = typed_gml]
+function haptics_get_strength() : real;
+
+// usage: a HapticsUsage. Android only; elsewhere it does nothing and is Ok
+[global, bind = typed_gml]
+function haptics_set_usage(usage : int32) : int32;
+
+// iOS is silent while the microphone records. true: not in this game
+[global, bind = typed_gml]
+function haptics_allow_while_recording(allow : bool) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Playing
+// ---------------------------------------------------------------------------------------------------------------------
+
+// One knock
+[global, bind = typed_gml]
+function haptics_tap(intensity : real, sharpness : real) : int32;
+
+[global, bind = typed_gml]
+function haptics_buzz(length : real, intensity : real, sharpness : real) : int32;
+
+// effect: a HapticsEffect
+[global, bind = typed_gml]
+function haptics_play_effect(effect : int32, strength : real, loop : bool) : int32;
+
+// The system's own feedback. feedback: a HapticsFeedback. It has no player, so it returns a HapticsError
+[global, bind = typed_gml]
+function haptics_feedback(feedback : int32) : int32;
+
+// The pattern may be changed or destroyed afterwards: what plays doesn't notice
+[global, bind = typed_gml]
+function haptics_play(pattern : int32, strength : real, loop : bool) : int32;
+
+// Ok too when it has ended already
+[global, bind = typed_gml]
+function haptics_stop(player : int32) : int32;
+
+[global, bind = typed_gml]
+function haptics_stop_all();
+
+[global, bind = typed_gml]
+function haptics_is_playing(player : int32) : bool;
+
+// Changes what plays: intensity (0 to 1) is multiplied, sharpness (-1 to 1) added. Call it every frame if you like
+[global, bind = typed_gml]
+function haptics_set_player(player : int32, intensity : real, sharpness : real) : int32;
+
+// Where a player is in its pattern, in ms. -1 when it has ended
+[global, bind = typed_gml]
+function haptics_get_position(player : int32) : real;
+
+// How strong everything together is at this moment, 0 to 1: for a picture that shakes along
+[global, bind = typed_gml]
+function haptics_get_output() : real;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Patterns
+// ---------------------------------------------------------------------------------------------------------------------
+
+// A new empty one. Returns its number (1 or more)
+[global, bind = typed_gml]
+function haptics_pattern_create() : int32;
+
+[global, bind = typed_gml]
+function haptics_pattern_destroy(pattern : int32) : int32;
+
+[global, bind = typed_gml]
+function haptics_pattern_add_tap(pattern : int32, time : real, intensity : real, sharpness : real) : int32;
+
+// fade_in and fade_out: parts of its length where it grows from 0 and goes back to 0
+[global, bind = typed_gml]
+function haptics_pattern_add_buzz(pattern : int32, time : real, length : real, intensity : real, sharpness : real, fade_in : real, fade_out : real) : int32;
+
+// points: [time, value, time, value...], values 0 to 1. Everything in the pattern is multiplied by it. [] = no curve
+[global, bind = typed_gml]
+function haptics_pattern_set_intensity_curve(pattern : int32, [type_hint = `real[]`] points : gmval) : int32;
+
+// points: [time, value, time, value...], values -1 to 1, added to every sharpness. [] = no curve
+[global, bind = typed_gml]
+function haptics_pattern_set_sharpness_curve(pattern : int32, [type_hint = `real[]`] points : gmval) : int32;
+
+// How long it is when it loops, such as for a pause at the end. 0 = until its last event ends
+[global, bind = typed_gml]
+function haptics_pattern_set_length(pattern : int32, length : real) : int32;
+
+[global, bind = typed_gml, type_hint = `HapticsPatternInfo?`]
+function haptics_pattern_get_info(pattern : int32) : gmval;
+
+// Its strength and character at a time, for drawing it. -1 when there is no such pattern
+[global, bind = typed_gml]
+function haptics_pattern_get_intensity(pattern : int32, time : real) : real;
+
+[global, bind = typed_gml]
+function haptics_pattern_get_sharpness(pattern : int32, time : real) : real;
+
+// A copy of a ready effect, to change it. effect: a HapticsEffect
+[global, bind = typed_gml]
+function haptics_pattern_from_effect(effect : int32) : int32;
+
+// From the text of an AHAP file (Apple's format for haptic patterns). Plays on every platform
+[global, bind = typed_gml]
+function haptics_pattern_from_ahap(text : string) : int32;
+
+// As the text of an AHAP file. "" when there is no such pattern
+[global, bind = typed_gml]
+function haptics_pattern_to_ahap(pattern : int32) : string;
+
+// From the loudness of a sound: samples in a buffer. samples: a HapticsSamples. size: bytes, below 0 = to the end
+[global, bind = typed_gml]
+function haptics_pattern_from_sound([type_hint = buffer] buffer : gmval, offset : real, size : real, sample_rate : real, channels : int32, samples : int32) : int32;
+
+// The same for a whole .wav file that you loaded with buffer_load
+[global, bind = typed_gml]
+function haptics_pattern_from_wav([type_hint = buffer] buffer : gmval) : int32;
+
+// Everything stops; patterns, callback and options are gone
+[global, bind = typed_gml]
+function haptics_shutdown();
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Tests without a device that vibrates, on any platform
+// ---------------------------------------------------------------------------------------------------------------------
+
+// device: a HapticsTestDevice. It takes the place of the real one until None
+[global, bind = typed_gml]
+function haptics_test_device(device : int32) : int32;
+
+// event: a HapticsTestEvent. For made-up devices only
+[global, bind = typed_gml]
+function haptics_test_event(event : int32) : int32;
+
+// What was asked of the device (also of the real one) since haptics_test_device, as text: the newest 200. See docs/GUIDE.md
+[global, bind = typed_gml, type_hint = `string[]`]
+function haptics_test_get_orders() : gmval;

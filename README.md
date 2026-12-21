@@ -1,0 +1,75 @@
+# GMHaptics
+
+Rich vibration for GameMaker: an engine that follows the gas, a heartbeat, an explosion that rolls away. You describe it once, and each phone plays it as well as it can. Functions start with **`haptics_`**.
+
+- **Patterns** of taps and buzzes, with strength, sharpness, fades and curves
+- **23 ready effects**, and the phone's own feedback for menus
+- **Loops that change while they play**
+- **AHAP files**, Apple's format, on every platform; and patterns made from a sound
+- **An off switch and a strength** for your options menu
+- **Made-up phones** for tests on your desk
+
+```gml
+haptics_play_effect(HapticsEffect.HeavyHit, 1, false);
+
+// an engine that follows the gas
+engine = haptics_play_effect(HapticsEffect.Engine, 1, true);
+haptics_set_player(engine, lerp(0.2, 1, gas), 0);   // Step: as often as you like
+
+// your own
+hit = haptics_pattern_create();
+haptics_pattern_add_tap(hit, 0, 1, 0.8);                    // time, intensity, sharpness
+haptics_pattern_add_buzz(hit, 20, 400, 0.7, 0.2, 0, 300);   // time, length, intensity, sharpness, fade in, fade out
+haptics_play(hit, 1, false);
+```
+
+![The demo with all effects and the picture of a pattern](docs/pictures/demo.png)
+
+[The guide](docs/GUIDE.md) explains everything. [Notes for developers](docs/HANDOFF.md) say how it is built and tested.
+
+## Platforms
+
+| Platform | How | Self-test on 2026-12-21 |
+|---|---|---|
+| iOS 15+ | Core Haptics: strength, sharpness, curves. UIKit for the system's feedback. iPhone 8 and later; iPads have no motor | 344 of 344 checks in the iOS 27 simulator, which can't vibrate |
+| Android 6+ (arm64, armv7, x86_64) | VibrationEffect: strength over time (Android 8), the motor's ready clicks (Android 12), smooth lines (Android 16), where the phone has them | 383 of 383 in the Android 15 emulator |
+| HTML5 | `navigator.vibrate`, on and off only: Chrome, Edge and Samsung Internet on Android. Never on iPhones or in Firefox | 344 of 344 in Edge on Windows |
+| macOS | clicks of a Force Touch trackpad, while a finger is on it | 344 of 344 on a Mac without a trackpad |
+| Windows, Linux | nothing: every function that plays answers `NotSupported`. For controllers use `gamepad_set_vibration` | 344 of 344 on both |
+
+The self-test compares what made-up phones of six kinds are asked for, so the same 344 checks run everywhere (Android has 39 more, for its motor), and the effects have the same checksum everywhere. Beyond that:
+
+- Apple's own Core Haptics, on a Mac, accepts every ready effect and every AHAP file that GMHaptics wrote in the test, and GMHaptics reads what Apple writes (279 checks).
+- Android's own list of what it vibrated (`dumpsys vibrator_manager`, emulator): clicks, waves and the system's feedback arrive with the strengths and times we asked for, also a hit over a running engine, which then goes on.
+- A browser that says it is a phone: `navigator.vibrate` gets each pattern, nothing before the first tap on the page, and silence when the player leaves.
+
+**Never tried: a real phone or a real trackpad.** Nobody has felt these effects yet. [This list](docs/PHONE_CHECKLIST.md) says what to check with a phone in the hand. Also never tried: Android phones older than Android 15, the smooth lines of Android 16, a phone call during play.
+
+## What the player's settings do
+
+- **Android 13 and later:** effects and patterns count as media vibration, and Android applies the phone's setting for that. The system's feedback (`haptics_feedback`) follows "touch feedback".
+- **iPhone:** `haptics_feedback` is Apple's own feedback. For patterns, Apple's documents don't say whether "System Haptics" switches them off, and we have not tried it.
+- **Browser:** a web page can't know.
+
+No system tells the game that vibration is off. Give your players a switch: `haptics_set_enabled` and `haptics_set_strength`.
+
+## Is there something like it already?
+
+Looked up on 2026-12-20 and 21: YoYo Games' GitHub, GitHub in general, the Marketplace and itch.io. Nobody else uses the name GMHaptics.
+
+| | |
+|---|---|
+| [GMEXT-MobileUtils](https://github.com/YoYoGames/GMEXT-MobileUtils) (YoYo Games) | one vibration of a given length, and the ready clicks of Android and iOS. **If that is all you need, take it.** No patterns, curves, loops, live changes, AHAP or strength |
+| [GMEXT-Interhaptics](https://github.com/YoYoGames/GMEXT-Interhaptics) (YoYo Games) | Windows only, for Razer's devices, with Razer's own SDK |
+| OnzaEstudio on itch.io: [Android Vibration](https://onzaestudio.itch.io/android-vibrator), [Haptics HTML5](https://onzaestudio.itch.io/haptics-html5-gms-2) | one for Android (lengths, on and off patterns, ready clicks), one for browsers (fades, heartbeat). Two sets of functions, no iOS |
+| [vibrate](https://navidrct.itch.io/vibrate) on itch.io | Android, without a description |
+| [Good Vibes](https://github.com/mrdaneeyul/good-vibes) | patterns with curves for controllers, not for phones |
+| Marketplace: "haptics" by GamePhase and others | Android only, or single vibrations; several are from the time of GameMaker 1.4 |
+
+## Licence
+
+Free, also in games you sell. Your credits must show the line
+
+    Uses GMHaptics by Kaguva Games
+
+See [LICENSE](LICENSE) and [LICENSE-THIRD-PARTY.txt](LICENSE-THIRD-PARTY.txt). GMHaptics is not made or endorsed by Apple, Google or YoYo Games.
