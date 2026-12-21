@@ -68,6 +68,11 @@ Looked up on 2026-12-20 and 21: YoYo Games' GitHub, GitHub in general, the Marke
 | [Good Vibes](https://github.com/mrdaneeyul/good-vibes) | patterns with curves for controllers, not for phones |
 | Marketplace: "haptics" by GamePhase and others | Android only, or single vibrations; several are from the time of GameMaker 1.4 |
 
+## Support
+
+GMHaptics is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva Games
+on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices. They are never required.
+
 ## Licence
 
 Free, also in games you sell. Your credits must show the line
