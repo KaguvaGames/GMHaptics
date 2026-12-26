@@ -27,6 +27,19 @@ haptics_play(hit, 1, false);
 
 [The guide](docs/GUIDE.md) explains everything. [Notes for developers](docs/HANDOFF.md) say how it is built and tested.
 
+## When to use it
+
+**A good choice for:**
+
+- Phone games with detailed vibration: engines that follow the gas, heartbeats, explosions that fade.
+- One set of vibration patterns for iPhone and Android, with an off switch and strength for your options menu.
+
+**Better with something else:**
+
+- One short buzz or a menu click on phones: YoYo Games' GMEXT-MobileUtils is enough.
+- Vibration of gamepads: use GameMaker's gamepad_set_vibration, or GMSDLGamepad for more controllers.
+- Web games on iPhones: browsers there can't vibrate, and on Android they only switch it on and off.
+
 ## Platforms
 
 | Platform | How | Self-test on 2026-12-21 |
