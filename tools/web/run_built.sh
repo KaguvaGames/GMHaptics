@@ -4,7 +4,7 @@
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PORT=$((20000 + RANDOM % 20000)); RUN="$1/run_$(basename "$2" .json)_$(date +%H%M%S)"
-python "$ROOT/../GameNetworkingSockets/tools/html5_check/serve.py" "$1/site" $PORT > "$1/serve2.log" 2>&1 &
+python "$ROOT/tools/web/serve.py" "$1/site" $PORT > "$1/serve2.log" 2>&1 &
 SERVER=$!
 sleep 1
 node "$ROOT/tools/web/ghp_cdp.mjs" "http://127.0.0.1:$PORT/index.html${3:-}" "$RUN" "$ROOT/tools/web/$2"
