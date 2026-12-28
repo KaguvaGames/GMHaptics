@@ -25,7 +25,7 @@ GMHaptics: software of others
    compiled programs.
 
 3. Only in the demo: the font Noto Sans, Copyright 2022 The Noto Project Authors
-   (https://github.com/notofonts/latin-greek-cyrillic). SIL Open Font License 1.1: https://openfontlicense.org
+   (https://github.com/notofonts/latin-greek-cyrillic). SIL Open Font License 1.1: https://openfontlicense.org (text in tools/assets/OFL.txt)
 
 The ready effects are our own: no pattern of another product was copied. AHAP is a file format of Apple; its keys were taken
 from Apple's documents and headers. GMHaptics is not made, checked or endorsed by Apple, Google or YoYo Games.
