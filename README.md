@@ -83,13 +83,13 @@ Looked up on 2026-12-20 and 21: YoYo Games' GitHub, GitHub in general, the Marke
 
 ## Support
 
-GMHaptics is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva Games
+GMHaptics is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva
 on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices. They are never required.
 
 ## Licence
 
 Free, also in games you sell. Your credits must show the line
 
-    Uses GMHaptics by Kaguva Games
+    Uses GMHaptics by Kaguva
 
 See [LICENSE](LICENSE) and [LICENSE-THIRD-PARTY.txt](LICENSE-THIRD-PARTY.txt). GMHaptics is not made or endorsed by Apple, Google or YoYo Games.
